@@ -8,12 +8,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Random;
 
-public class GamePanelV3 extends JPanel implements ActionListener {
+public class GamePanelV2 extends JPanel implements ActionListener {
     static final int SCREEN_WIDTH = 800;//1200, 800, 1500, 1300
     static final int SCREEN_HEIGHT = 500;//600, 500, 800, 700
     static final int UNIT_SIZE = 50;//best to keep at 50
     static final int GAME_UNITS = (SCREEN_WIDTH * SCREEN_HEIGHT) / (UNIT_SIZE * UNIT_SIZE);
-    static final int DELAY = 0;//Snake speed 0, 25, 50, 90
+    static final int DELAY = 0;//Snake speed 25, 50, 90
     final int[] x = new int[GAME_UNITS];
     final int[] y = new int[GAME_UNITS];
     static final int INITIAL_SIZE = 6;
@@ -27,7 +27,7 @@ public class GamePanelV3 extends JPanel implements ActionListener {
     Random random;
     ArrayList<SquareUnit> squareUnitsArray = new ArrayList<>();
 
-    GamePanelV3() {
+    GamePanelV2() {
         random = new Random();
         this.setPreferredSize(new Dimension(SCREEN_WIDTH, SCREEN_HEIGHT));
         this.setBackground(Color.black);
@@ -164,7 +164,7 @@ public class GamePanelV3 extends JPanel implements ActionListener {
         g.drawString("Score: " + applesEaten, (SCREEN_WIDTH - metrics1.stringWidth("Score: " + applesEaten)) / 2, g.getFont().getSize());
         //Game Over text
         g.setColor(Color.white);
-        g.setFont( new Font("Ink Free", Font.BOLD, 50));
+        g.setFont( new Font("Ink Free", Font.BOLD, 75));
         FontMetrics metrics2 = getFontMetrics(g.getFont());
         String winOrLose = bodyParts == GAME_UNITS ? "win!" : "lose!";
         g.drawString("Game Over: You " + winOrLose, (SCREEN_WIDTH - metrics2.stringWidth("Game Over")) / 2, SCREEN_HEIGHT / 2);
@@ -362,139 +362,50 @@ public class GamePanelV3 extends JPanel implements ActionListener {
             }
         }
     }
-    // Maze Based Generation
-    private void generateHamiltonianCycle() {
+
+    public void generateHamiltonianCycle() {
         int rows = SCREEN_HEIGHT / UNIT_SIZE;
         int cols = SCREEN_WIDTH / UNIT_SIZE;
-
-        int mazeRows = rows / 2;
-        int mazeCols = cols / 2;
-        boolean[][] rightPassages = new boolean[mazeRows][Math.max(0, mazeCols - 1)];
-        boolean[][] downPassages = new boolean[Math.max(0, mazeRows - 1)][mazeCols];
-        generateRandomMaze(mazeRows, mazeCols, rightPassages, downPassages);
-
-        ArrayList<ArrayList<Integer>> graph = new ArrayList<>();
-        for (int i = 0; i < rows * cols; i++)
-            graph.add(new ArrayList<>());
-
-        for (int mazeY = 0; mazeY < mazeRows; mazeY++) {
-            for (int mazeX = 0; mazeX < mazeCols; mazeX++) {
-                int x = mazeX * 2;
-                int y = mazeY * 2;
-                int topLeft = y * cols + x;
-                int topRight = topLeft + 1;
-                int bottomLeft = topLeft + cols;
-                int bottomRight = bottomLeft + 1;
-
-                boolean hasRightPassage = mazeX < mazeCols - 1 && rightPassages[mazeY][mazeX];
-                boolean hasDownPassage = mazeY < mazeRows - 1 && downPassages[mazeY][mazeX];
-                boolean hasLeftPassage = mazeX > 0 && rightPassages[mazeY][mazeX - 1];
-                boolean hasUpPassage = mazeY > 0 && downPassages[mazeY - 1][mazeX];
-
-                if (!hasUpPassage)
-                    addCycleEdge(graph, topLeft, topRight);
-                if (!hasLeftPassage)
-                    addCycleEdge(graph, topLeft, bottomLeft);
-
-                if (hasRightPassage) {
-                    addCycleEdge(graph, topRight, topLeft + 2);
-                    addCycleEdge(graph, bottomRight, bottomLeft + 2);
-                } else {
-                    addCycleEdge(graph, topRight, bottomRight);
-                }
-
-                if (hasDownPassage) {
-                    addCycleEdge(graph, bottomLeft, bottomLeft + cols);
-                    addCycleEdge(graph, bottomRight, bottomRight + cols);
-                } else {
-                    addCycleEdge(graph, bottomLeft, bottomRight);
-                }
-            }
-        }
-
-        if (!traceMazeCycle(graph, rows, cols))
-            throw new IllegalStateException("Random maze did not produce a Hamiltonian cycle");
-    }
-
-    private void generateRandomMaze(int rows, int cols, boolean[][] rightPassages, boolean[][] downPassages) {
         boolean[][] visited = new boolean[rows][cols];
-        ArrayList<int[]> frontier = new ArrayList<>();
-        int startX = random.nextInt(cols);
-        int startY = random.nextInt(rows);
-        visited[startY][startX] = true;
-        addMazeFrontier(startX, startY, visited, frontier, rows, cols);
 
-        while (!frontier.isEmpty()) {
-            int[] edge = frontier.remove(random.nextInt(frontier.size()));
-            int fromX = edge[0];
-            int fromY = edge[1];
-            int toX = edge[2];
-            int toY = edge[3];
-            if (visited[toY][toX])
-                continue;
+        // Start from top-left corner
+        squareUnitsArray.add(new SquareUnit(0, 0, 0));
+        visited[0][0] = true;
 
-            visited[toY][toX] = true;
-            if (fromY == toY)
-                rightPassages[fromY][Math.min(fromX, toX)] = true;
-            else
-                downPassages[Math.min(fromY, toY)][fromX] = true;
-
-            addMazeFrontier(toX, toY, visited, frontier, rows, cols);
+        if (!findCycle(0, 0, visited, rows, cols)) {
+            System.out.println("Failed to generate Hamiltonian Cycle.");
+            System.exit(1);
         }
     }
 
-    private void addMazeFrontier(int x, int y, boolean[][] visited, ArrayList<int[]> frontier, int rows, int cols) {
-        int[] dx = {0, 1, 0, -1};
-        int[] dy = {-1, 0, 1, 0};
-        for (int direction = 0; direction < dx.length; direction++) {
-            int nextX = x + dx[direction];
-            int nextY = y + dy[direction];
-            if (nextX >= 0 && nextX < cols && nextY >= 0 && nextY < rows && !visited[nextY][nextX])
-                frontier.add(new int[]{x, y, nextX, nextY});
+    private boolean findCycle(int x, int y, boolean[][] visited, int rows, int cols) {
+        if (squareUnitsArray.size() == rows * cols) {
+            // Check if the last square connects to the first
+            SquareUnit start = squareUnitsArray.getFirst();
+            return Math.abs(start.getX() - x * UNIT_SIZE) + Math.abs(start.getY() - y * UNIT_SIZE) == UNIT_SIZE;
         }
-    }
+        int[][] directions = {{0, 1}, {1, 0}, {0, -1}, {-1, 0}};//{0, 1}, {1, 0}, {0, -1}, {-1, 0} down, right, up, left
+        for (int[] dir : directions) {
+            int newX = x + dir[0];
+            int newY = y + dir[1];
 
-    private void addCycleEdge(ArrayList<ArrayList<Integer>> graph, int first, int second) {
-        graph.get(first).add(second);
-        graph.get(second).add(first);
-    }
+            if (isValidMove(newX, newY, visited, rows, cols)) {
+                visited[newY][newX] = true;
+                squareUnitsArray.add(new SquareUnit(newX * UNIT_SIZE, newY * UNIT_SIZE, squareUnitsArray.size() + 1));
 
-    private boolean traceMazeCycle(ArrayList<ArrayList<Integer>> graph, int rows, int cols) {
-        int total = rows * cols;
-        int start = random.nextInt(total);
-        int current = start;
-        int previous = -1;
-        boolean[] visited = new boolean[total];
-        ArrayList<SquareUnit> cycle = new ArrayList<>(total);
+                if (findCycle(newX, newY, visited, rows, cols))
+                    return true;
 
-        for (int step = 0; step < total; step++) {
-            if (visited[current] || graph.get(current).size() != 2)
-                return false;
-
-            visited[current] = true;
-            cycle.add(new SquareUnit((current % cols) * UNIT_SIZE, (current / cols) * UNIT_SIZE, step + 1));
-
-            ArrayList<Integer> neighbors = graph.get(current);
-            int next;
-            if (previous == -1) {
-                next = neighbors.get(random.nextInt(neighbors.size()));
-            } else {
-                next = neighbors.get(0) == previous ? neighbors.get(1) : neighbors.get(0);
+                // Backtrack
+                visited[newY][newX] = false;
+                squareUnitsArray.removeLast();
             }
-
-            if (step == total - 1) {
-                if (next != start)
-                    return false;
-            } else if (visited[next]) {
-                return false;
-            }
-
-            previous = current;
-            current = next;
         }
+        return false;
+    }
 
-        squareUnitsArray.addAll(cycle);
-        return true;
+    private boolean isValidMove(int x, int y, boolean[][] visited, int rows, int cols) {
+        return x >= 0 && x < cols && y >= 0 && y < rows && !visited[y][x];
     }
 
     private void reNumberHamiltonianCycle(int xPos, int yPos) {
