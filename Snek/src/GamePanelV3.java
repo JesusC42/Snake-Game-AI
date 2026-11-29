@@ -372,26 +372,6 @@ public class GamePanelV3 extends JPanel implements ActionListener {
         @Override
         public void keyPressed(KeyEvent e) {
             switch(e.getKeyCode()) {
-                case KeyEvent.VK_LEFT, KeyEvent.VK_A:
-                    if(direction != 'R') {
-                        direction = 'L';
-                    }
-                    break;
-                case KeyEvent.VK_RIGHT, KeyEvent.VK_D:
-                    if(direction != 'L') {
-                        direction = 'R';
-                    }
-                    break;
-                case KeyEvent.VK_UP, KeyEvent.VK_W:
-                    if(direction != 'D') {
-                        direction = 'U';
-                    }
-                    break;
-                case KeyEvent.VK_DOWN, KeyEvent.VK_S:
-                    if(direction != 'U') {
-                        direction = 'D';
-                    }
-                    break;
                 case KeyEvent.VK_OPEN_BRACKET:
                     movesPerTimerEvent = Math.max(1, movesPerTimerEvent - 5);
                     break;
