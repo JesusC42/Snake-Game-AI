@@ -8,12 +8,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Random;
 
-public class GamePanel extends JPanel implements ActionListener {
-    static final int SCREEN_WIDTH = 1300;//1200, 800, 1500, 1300
-    static final int SCREEN_HEIGHT = 700;//600, 500, 800, 700
+public class GamePanelV3 extends JPanel implements ActionListener {
+    static final int SCREEN_WIDTH = 800;//1200, 800, 1500, 1300
+    static final int SCREEN_HEIGHT = 500;//600, 500, 800, 700
     static final int UNIT_SIZE = 50;//best to keep at 50
     static final int GAME_UNITS = (SCREEN_WIDTH * SCREEN_HEIGHT) / (UNIT_SIZE * UNIT_SIZE);
-    static final int DELAY = 0;//Snake speed 25, 50, 90
+    static final int DELAY = 0;//Snake speed 0, 25, 50, 90
     final int[] x = new int[GAME_UNITS];
     final int[] y = new int[GAME_UNITS];
     static final int INITIAL_SIZE = 6;
@@ -27,7 +27,7 @@ public class GamePanel extends JPanel implements ActionListener {
     Random random;
     ArrayList<SquareUnit> squareUnitsArray = new ArrayList<>();
 
-    GamePanel() {
+    GamePanelV3() {
         random = new Random();
         this.setPreferredSize(new Dimension(SCREEN_WIDTH, SCREEN_HEIGHT));
         this.setBackground(Color.black);
@@ -51,8 +51,8 @@ public class GamePanel extends JPanel implements ActionListener {
             g.setColor(new Color(255, 0, 0));
             g.fillOval(appleX, appleY, UNIT_SIZE, UNIT_SIZE);
 
-            /*shows the number of each square unit
-            g.setColor(new Color(255, 255, 255));
+            //shows the number of each square unit
+            /*g.setColor(new Color(255, 255, 255));
             g.setFont(new Font("Ink Free", Font.BOLD, 20));
             for (SquareUnit current : squareUnitsArray) {
                 if (current != null)
@@ -164,16 +164,10 @@ public class GamePanel extends JPanel implements ActionListener {
         g.drawString("Score: " + applesEaten, (SCREEN_WIDTH - metrics1.stringWidth("Score: " + applesEaten)) / 2, g.getFont().getSize());
         //Game Over text
         g.setColor(Color.white);
-        g.setFont( new Font("Ink Free", Font.BOLD, 75));
+        g.setFont( new Font("Ink Free", Font.BOLD, 50));
         FontMetrics metrics2 = getFontMetrics(g.getFont());
         String winOrLose = bodyParts == GAME_UNITS ? "win!" : "lose!";
         g.drawString("Game Over: You " + winOrLose, (SCREEN_WIDTH - metrics2.stringWidth("Game Over")) / 2, SCREEN_HEIGHT / 2);
-    }
-
-    public void generateHamiltonianCycle() {
-        squareUnitsArray.add(new SquareUnit(0, 0, squareUnitsArray.size() + 1));
-        //automaticGenerateCycle();
-        manualGenerateCycle4();
     }
 
     private int getSquareUnitNumber(int x, int y) {
@@ -368,49 +362,139 @@ public class GamePanel extends JPanel implements ActionListener {
             }
         }
     }
-
-    public void automaticGenerateCycle() {
+    // Maze Based Generation
+    private void generateHamiltonianCycle() {
         int rows = SCREEN_HEIGHT / UNIT_SIZE;
         int cols = SCREEN_WIDTH / UNIT_SIZE;
-        boolean[][] visited = new boolean[rows][cols];
 
-        // Start from top-left corner
-        visited[0][0] = true;
+        int mazeRows = rows / 2;
+        int mazeCols = cols / 2;
+        boolean[][] rightPassages = new boolean[mazeRows][Math.max(0, mazeCols - 1)];
+        boolean[][] downPassages = new boolean[Math.max(0, mazeRows - 1)][mazeCols];
+        generateRandomMaze(mazeRows, mazeCols, rightPassages, downPassages);
 
-        if (!findCycle(0, 0, visited, rows, cols)) {
-            System.out.println("Failed to generate Hamiltonian Cycle.");
-            System.exit(1);
-        }
-    }
+        ArrayList<ArrayList<Integer>> graph = new ArrayList<>();
+        for (int i = 0; i < rows * cols; i++)
+            graph.add(new ArrayList<>());
 
-    private boolean findCycle(int x, int y, boolean[][] visited, int rows, int cols) {
-        if (squareUnitsArray.size() == rows * cols) {
-            // Check if the last square connects to the first
-            SquareUnit start = squareUnitsArray.getFirst();
-            return Math.abs(start.getX() - x * UNIT_SIZE) + Math.abs(start.getY() - y * UNIT_SIZE) == UNIT_SIZE;
-        }
-        int[][] directions = {{0, 1}, {1, 0}, {0, -1}, {-1, 0}};//{0, 1}, {1, 0}, {0, -1}, {-1, 0} down, right, up, left
-        for (int[] dir : directions) {
-            int newX = x + dir[0];
-            int newY = y + dir[1];
+        for (int mazeY = 0; mazeY < mazeRows; mazeY++) {
+            for (int mazeX = 0; mazeX < mazeCols; mazeX++) {
+                int x = mazeX * 2;
+                int y = mazeY * 2;
+                int topLeft = y * cols + x;
+                int topRight = topLeft + 1;
+                int bottomLeft = topLeft + cols;
+                int bottomRight = bottomLeft + 1;
 
-            if (isValidMove(newX, newY, visited, rows, cols)) {
-                visited[newY][newX] = true;
-                squareUnitsArray.add(new SquareUnit(newX * UNIT_SIZE, newY * UNIT_SIZE, squareUnitsArray.size() + 1));
+                boolean hasRightPassage = mazeX < mazeCols - 1 && rightPassages[mazeY][mazeX];
+                boolean hasDownPassage = mazeY < mazeRows - 1 && downPassages[mazeY][mazeX];
+                boolean hasLeftPassage = mazeX > 0 && rightPassages[mazeY][mazeX - 1];
+                boolean hasUpPassage = mazeY > 0 && downPassages[mazeY - 1][mazeX];
 
-                if (findCycle(newX, newY, visited, rows, cols))
-                    return true;
+                if (!hasUpPassage)
+                    addCycleEdge(graph, topLeft, topRight);
+                if (!hasLeftPassage)
+                    addCycleEdge(graph, topLeft, bottomLeft);
 
-                // Backtrack
-                visited[newY][newX] = false;
-                squareUnitsArray.removeLast();
+                if (hasRightPassage) {
+                    addCycleEdge(graph, topRight, topLeft + 2);
+                    addCycleEdge(graph, bottomRight, bottomLeft + 2);
+                } else {
+                    addCycleEdge(graph, topRight, bottomRight);
+                }
+
+                if (hasDownPassage) {
+                    addCycleEdge(graph, bottomLeft, bottomLeft + cols);
+                    addCycleEdge(graph, bottomRight, bottomRight + cols);
+                } else {
+                    addCycleEdge(graph, bottomLeft, bottomRight);
+                }
             }
         }
-        return false;
+
+        if (!traceMazeCycle(graph, rows, cols))
+            throw new IllegalStateException("Random maze did not produce a Hamiltonian cycle");
     }
 
-    private boolean isValidMove(int x, int y, boolean[][] visited, int rows, int cols) {
-        return x >= 0 && x < cols && y >= 0 && y < rows && !visited[y][x];
+    private void generateRandomMaze(int rows, int cols, boolean[][] rightPassages, boolean[][] downPassages) {
+        boolean[][] visited = new boolean[rows][cols];
+        ArrayList<int[]> frontier = new ArrayList<>();
+        int startX = random.nextInt(cols);
+        int startY = random.nextInt(rows);
+        visited[startY][startX] = true;
+        addMazeFrontier(startX, startY, visited, frontier, rows, cols);
+
+        while (!frontier.isEmpty()) {
+            int[] edge = frontier.remove(random.nextInt(frontier.size()));
+            int fromX = edge[0];
+            int fromY = edge[1];
+            int toX = edge[2];
+            int toY = edge[3];
+            if (visited[toY][toX])
+                continue;
+
+            visited[toY][toX] = true;
+            if (fromY == toY)
+                rightPassages[fromY][Math.min(fromX, toX)] = true;
+            else
+                downPassages[Math.min(fromY, toY)][fromX] = true;
+
+            addMazeFrontier(toX, toY, visited, frontier, rows, cols);
+        }
+    }
+
+    private void addMazeFrontier(int x, int y, boolean[][] visited, ArrayList<int[]> frontier, int rows, int cols) {
+        int[] dx = {0, 1, 0, -1};
+        int[] dy = {-1, 0, 1, 0};
+        for (int direction = 0; direction < dx.length; direction++) {
+            int nextX = x + dx[direction];
+            int nextY = y + dy[direction];
+            if (nextX >= 0 && nextX < cols && nextY >= 0 && nextY < rows && !visited[nextY][nextX])
+                frontier.add(new int[]{x, y, nextX, nextY});
+        }
+    }
+
+    private void addCycleEdge(ArrayList<ArrayList<Integer>> graph, int first, int second) {
+        graph.get(first).add(second);
+        graph.get(second).add(first);
+    }
+
+    private boolean traceMazeCycle(ArrayList<ArrayList<Integer>> graph, int rows, int cols) {
+        int total = rows * cols;
+        int start = random.nextInt(total);
+        int current = start;
+        int previous = -1;
+        boolean[] visited = new boolean[total];
+        ArrayList<SquareUnit> cycle = new ArrayList<>(total);
+
+        for (int step = 0; step < total; step++) {
+            if (visited[current] || graph.get(current).size() != 2)
+                return false;
+
+            visited[current] = true;
+            cycle.add(new SquareUnit((current % cols) * UNIT_SIZE, (current / cols) * UNIT_SIZE, step + 1));
+
+            ArrayList<Integer> neighbors = graph.get(current);
+            int next;
+            if (previous == -1) {
+                next = neighbors.get(random.nextInt(neighbors.size()));
+            } else {
+                next = neighbors.get(0) == previous ? neighbors.get(1) : neighbors.get(0);
+            }
+
+            if (step == total - 1) {
+                if (next != start)
+                    return false;
+            } else if (visited[next]) {
+                return false;
+            }
+
+            previous = current;
+            current = next;
+        }
+
+        squareUnitsArray.addAll(cycle);
+        return true;
     }
 
     private void reNumberHamiltonianCycle(int xPos, int yPos) {
@@ -423,216 +507,5 @@ public class GamePanel extends JPanel implements ActionListener {
             index = (index + 1) % GAME_UNITS;
         }
         Collections.copy(squareUnitsArray, newSquareUnitsArray);
-    }
-
-    int xPos = 0, yPos = 0;
-    private void moveUp(int times) {
-        for (int i = 0; i < times; i++) {
-            yPos -= UNIT_SIZE;
-            squareUnitsArray.add(new SquareUnit(xPos, yPos, squareUnitsArray.size() + 1));
-        }
-    }
-
-    private void moveDown(int times) {
-        for (int i = 0; i < times; i++) {
-            yPos += UNIT_SIZE;
-            squareUnitsArray.add(new SquareUnit(xPos, yPos, squareUnitsArray.size() + 1));
-        }
-    }
-
-    private void moveRight(int times) {
-        for (int i = 0; i < times; i++) {
-            xPos += UNIT_SIZE;
-            squareUnitsArray.add(new SquareUnit(xPos, yPos, squareUnitsArray.size() + 1));
-        }
-    }
-
-    private void moveLeft(int times) {
-        for (int i = 0; i < times; i++) {
-            xPos -= UNIT_SIZE;
-            squareUnitsArray.add(new SquareUnit(xPos, yPos, squareUnitsArray.size() + 1));
-        }
-    }
-
-    private void manualGenerateCycle1() {//for 800, 500
-        moveDown(5);
-        moveRight(3);
-        moveUp(2);
-        moveRight(8);
-        moveDown(5);
-        moveLeft(4);
-        moveUp(1);
-        moveRight(3);
-        moveUp(3);
-        moveLeft(6);
-        moveDown(2);
-        moveLeft(4);
-        moveDown(3);
-        moveRight(5);
-        moveUp(1);
-        moveLeft(4);
-        moveUp(1);
-        moveRight(4);
-        moveUp(2);
-        moveRight(4);
-        moveDown(1);
-        moveLeft(3);
-        moveDown(3);
-        moveRight(9);
-        moveUp(3);
-        moveLeft(1);
-        moveDown(2);
-        moveLeft(2);
-        moveUp(1);
-        moveRight(1);
-        moveUp(1);
-        moveLeft(1);
-        moveUp(4);
-        moveLeft(10);
-        moveDown(2);
-        moveLeft(1);
-        moveUp(3);
-        moveRight(12);
-        moveDown(4);
-        moveRight(2);
-        moveUp(1);
-        moveLeft(1);
-        moveUp(1);
-        moveRight(1);
-        moveUp(1);
-        moveLeft(1);
-        moveUp(1);
-        moveRight(1);
-        moveUp(1);
-        moveLeft(14);
-    }
-    private void manualGenerateCycle2() {//for 800, 500
-        moveDown(7);
-        moveRight(11);
-        moveUp(1);
-        moveLeft(10);
-        moveUp(5);
-        moveRight(4);
-        moveDown(3);
-        moveLeft(2);
-        moveUp(1);
-        moveRight(1);
-        moveUp(1);
-        moveLeft(2);
-        moveDown(3);
-        moveRight(10);
-        moveDown(3);
-        moveLeft(12);
-        moveDown(1);
-        moveRight(15);
-        moveUp(9);
-        moveLeft(8);
-        moveDown(1);
-        moveRight(7);
-        moveDown(7);
-        moveLeft(1);
-        moveUp(4);
-        moveLeft(7);
-        moveUp(1);
-        moveRight(7);
-        moveUp(1);
-        moveLeft(7);
-        moveUp(2);
-        moveLeft(5);
-    }
-
-    private void manualGenerateCycle3() {//for 1300, 700
-        moveDown(13);
-        moveRight(25);
-        moveUp(1);
-        moveLeft(24);
-        moveUp(11);
-        moveRight(23);
-        moveDown(1);
-        moveLeft(22);
-        moveDown(9);
-        moveRight(21);
-        moveUp(1);
-        moveLeft(20);
-        moveUp(7);
-        moveRight(19);
-        moveDown(1);
-        moveLeft(18);
-        moveDown(5);
-        moveRight(20);
-        moveDown(2);
-        moveRight(1);
-        moveUp(3);
-        moveLeft(20);
-        moveUp(3);
-        moveRight(11);
-        moveDown(1);
-        moveLeft(10);
-        moveDown(1);
-        moveRight(19);
-        moveUp(1);
-        moveLeft(8);
-        moveUp(1);
-        moveRight(8);
-        moveUp(1);
-        moveLeft(2);
-        moveUp(1);
-        moveRight(2);
-        moveUp(3);
-        moveLeft(24);
-    }
-
-    private void manualGenerateCycle4() {//1300, 700
-        moveDown(5);
-        moveRight(13);
-        moveDown(1);
-        moveLeft(13);
-        moveDown(7);
-        moveRight(25);
-        moveUp(13);
-        moveLeft(23);
-        moveDown(3);
-        moveRight(12);
-        moveUp(1);
-        moveLeft(11);
-        moveUp(1);
-        moveRight(21);
-        moveDown(9);
-        moveLeft(20);
-        moveDown(1);
-        moveRight(20);
-        moveDown(1);
-        moveLeft(23);
-        moveUp(5);
-        moveRight(1);
-        moveDown(4);
-        moveRight(1);
-        moveUp(4);
-        moveRight(1);
-        moveDown(2);
-        moveRight(19);
-        moveUp(7);
-        moveLeft(5);
-        moveDown(1);
-        moveRight(4);
-        moveDown(5);
-        moveLeft(17);
-        moveUp(1);
-        moveRight(16);
-        moveUp(3);
-        moveLeft(4);
-        moveUp(2);
-        moveLeft(2);
-        moveDown(1);
-        moveRight(1);
-        moveDown(2);
-        moveRight(4);
-        moveDown(1);
-        moveLeft(6);
-        moveUp(1);
-        moveRight(1);
-        moveUp(1);
-        moveLeft(14);
-        moveUp(4);
     }
 }
