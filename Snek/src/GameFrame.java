@@ -3,7 +3,7 @@ import javax.swing.JFrame;
 public class GameFrame extends JFrame{
 
     GameFrame(){
-        this.add(new GamePanel());
+        this.add(new GamePanelV3());
         this.setTitle("Snek");
         this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         this.setResizable(false);
