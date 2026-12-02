@@ -9,15 +9,15 @@ import java.util.Collections;
 import java.util.Random;
 
 public class GamePanelV3 extends JPanel implements ActionListener {
-    static final int SCREEN_WIDTH = 1300;//1200, 800, 1500, 1300, TV 3600
-    static final int SCREEN_HEIGHT = 700;//600, 500, 800, 700, TV 1900
-    static final int UNIT_SIZE = 50;//best to keep at 50
+    static final int SCREEN_WIDTH = 1300;//1200, 800, 1500, 1300, TV 3700, PC 2400
+    static final int SCREEN_HEIGHT = 700;//600, 500, 800, 700, TV 2000, PC 1300
+    static final int UNIT_SIZE = 25;//Size of squares. Can use 50, 25
     static final int GAME_UNITS = (SCREEN_WIDTH * SCREEN_HEIGHT) / (UNIT_SIZE * UNIT_SIZE);
-    static final int DELAY = 0;//Snake speed 0, 25, 50, 90
+    static final int DELAY = 0;//Frames per snake move. Can use 0, 25, 50
     final int[] x = new int[GAME_UNITS];
     final int[] y = new int[GAME_UNITS];
     static final int INITIAL_SIZE = 6;
-    int movesPerTimerEvent = 1;//Also snake speed, adjustable during runtime with open and close bracket key
+    int movesPerTimerEvent = 1;//Snake moves per frame, adjustable during runtime with open and close bracket key
     int bodyParts = INITIAL_SIZE;
     int applesEaten;
     int appleX;
@@ -74,14 +74,14 @@ public class GamePanelV3 extends JPanel implements ActionListener {
             g.fillOval(appleX, appleY, UNIT_SIZE, UNIT_SIZE);
 
             //shows the number of each square unit
-            g.setColor(new Color(255, 255, 255));
+            /*g.setColor(new Color(255, 255, 255));
             g.setFont(new Font("Ink Free", Font.BOLD, 20));
             for (SquareUnit current : squareUnitsArray) {
                 if (current != null)
                     g.drawString(String.valueOf(current.getN()), current.getX(), current.getY() + UNIT_SIZE / 2);
                 else
                     break;
-            }
+            }*/
             for(int i = 1; i < bodyParts; i++) {
                 Graphics2D g2 = (Graphics2D) g;
                 g2.setColor(new Color(0, 150, 0));
@@ -377,6 +377,9 @@ public class GamePanelV3 extends JPanel implements ActionListener {
                     break;
                 case KeyEvent.VK_CLOSE_BRACKET:
                     movesPerTimerEvent = Math.min(1000, movesPerTimerEvent + 5);
+                    break;
+                case KeyEvent.VK_BACK_SLASH:
+                    movesPerTimerEvent = 1;
                     break;
             }
         }
