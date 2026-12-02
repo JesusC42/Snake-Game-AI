@@ -11,7 +11,7 @@ import java.util.Random;
 public class GamePanelV2 extends JPanel implements ActionListener {
     static final int SCREEN_WIDTH = 1300;//1200, 800, 1500, 1300, TV 3700, PC 2400
     static final int SCREEN_HEIGHT = 700;//600, 500, 800, 700, TV 2000, PC 1300
-    static final int UNIT_SIZE = 25;//Size of squares. 50, 25
+    static final int UNIT_SIZE = 25;//Size of squares. Can use 50, 25
     static final int GAME_UNITS = (SCREEN_WIDTH * SCREEN_HEIGHT) / (UNIT_SIZE * UNIT_SIZE);
     static final int DELAY = 0;//Frames per snake move. Can use 0, 25, 50
     final int[] x = new int[GAME_UNITS];
